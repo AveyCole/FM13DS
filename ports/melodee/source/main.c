@@ -829,9 +829,9 @@ int main(int argc, char **argv)
 
     LightLock_Init(&scr_lock);
     LightLock_Init(&core_lock);
-    mkdir("sdmc:/3ds", 0777);                          /* (no flash image yet: only controls.ini) */
-    mkdir(SD_DIR, 0777);
+    flash_load();                                      /* the FM-1's flash, from sd:/3ds/melodee/flash.bin */
     config_load();
+    flash_synced = ~0u;                                /* (the first sync compares the image with the SD card's) */
     mel_boot(sh_master);
     audio_ok = audio_start();
 

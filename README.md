@@ -58,8 +58,8 @@ Installing unsigned CIAs needs Luma3DS (as FBI does).
 
 Each port keeps its projects, settings and presets in its own folder, exactly as the FM-1 keeps them in
 flash: `sd:/3ds/sloop/flash.bin`, `sd:/3ds/hortator/flash.bin`, `sd:/3ds/tonitor/flash.bin`,
-`sd:/3ds/jiant/flash.bin`, `sd:/3ds/obervave/store.bin`, `sd:/3ds/x0x/flash.bin`. Deleting the file is a factory reset. Melodee
-doesn't save yet: its port runs on Melodee's browser-emulator build, which has no flash. Quit with **SELECT + START** held for a
+`sd:/3ds/jiant/flash.bin`, `sd:/3ds/obervave/store.bin`, `sd:/3ds/melodee/flash.bin`, `sd:/3ds/x0x/flash.bin`.
+Deleting the file is a factory reset. Quit with **SELECT + START** held for a
 second (it saves first).
 
 ## Playing
