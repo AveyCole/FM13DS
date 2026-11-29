@@ -1,0 +1,10 @@
+# build outputs
+build/
+*.elf
+*.map
+*.3dsx
+*.cia
+*.smdh
+*.icn
+__pycache__/
+out/

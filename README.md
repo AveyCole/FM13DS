@@ -1,0 +1,116 @@
+# FM13DS
+
+**M-VAVE FM-1 custom firmwares, running natively on the Nintendo 3DS / New 2DS XL.**
+
+The firmwares' own sources are compiled for the 3DS. Only the FM-1's hardware is swapped out: its
+240 × 240 screen becomes the top screen, its keys, buttons and knobs become a touch panel plus the 3DS
+buttons, its flash becomes a file on the SD card, and its audio interrupt becomes a thread feeding the
+3DS's DSP. Every screen you see is drawn by the firmware's own UI code.
+
+[Support on Ko-fi](https://ko-fi.com/aveycole) · [Buy Me a Coffee](https://buymeacoffee.com/aveycole)
+
+## What's here
+
+| App | What it is | Firmware |
+| --- | --- | --- |
+| **FELUCCA** (`launcher/`) | One HOME Menu icon for all the Felucca ports: lists them, installs port CIAs from `sd:/3ds/felucca/`, starts them | — |
+| **SLOOP** (`ports/sloop-2.8.5`) | Groovebox: 3 synth tracks + drums, 12 engines incl. 6-op FM, 64-step sequencer, song mode, 27 punch-in FX | [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89 |
+| **Hortator** (`ports/hortator`) | Drum machine: 8 tracks, Grids, ACID bass voice, resonators, live effects | [Hortator](https://github.com/DeadActive/hortator) by DEADACTIVE |
+| **Tonitor** (`ports/tonitor`) | Electroacoustic / ambient instrument: 6 layers, 8 engines, loopers, generative paths | [Tonitor](https://github.com/nzimas/tonitor) by nzimas |
+
+SLOOP, Hortator and Tonitor are built on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita
+(Hügelton Instruments) and share one 3DS layer, `kit/`. They look and play the same way; only the
+firmware behind the screen differs.
+
+## Install
+
+1. Install **`felucca.cia`** with FBI.
+2. Copy the port CIAs (`sloop-3ds.cia`, `hortator-3ds.cia`, `tonitor-3ds.cia`) to **`sd:/3ds/felucca/`**.
+3. Open **FELUCCA**, pick a port and press **A**: it installs from the SD card the first time, then
+   starts. **Y** reinstalls from the SD copy, which is how you update a port.
+
+Or install any CIA with FBI directly.
+
+Sound needs the DSP firmware dump at `sd:/3ds/dspfirm.cdc`: run **DSP1** once if you don't have it.
+Installing unsigned CIAs needs Luma3DS (as FBI does).
+
+Each port keeps its projects, settings and presets in its own folder, exactly as the FM-1 keeps them in
+flash: `sd:/3ds/sloop/flash.bin`, `sd:/3ds/hortator/flash.bin`, `sd:/3ds/tonitor/flash.bin`. Deleting
+the file is a factory reset. Quit with **SELECT + START** held for a second (it saves first).
+
+## Playing (SLOOP, Hortator, Tonitor)
+
+**Top screen:** the FM-1's display, stretched to fill it (`DISPLAY = FIT` in `controls.ini` shows it 1:1).
+
+**Bottom screen, the panel:**
+- **Knobs:** SELECT, ALGORITHM, PRESETS, KNOB 1–4, MASTER. Drag up or right to turn clockwise. The last
+  knob you touched is the *focused* knob (the Circle Pad turns it).
+- **Buttons:** FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT−, OCT+, with the
+  firmware's LEDs.
+- **HOLD:** a function button you tap stays held until you tap it again (the firmwares' layers are
+  "hold a button + play keys").
+- **SWAP:** swaps the screens (as SELECT).
+- **Keys:** the 27 keys, F3–G5. Slide along them to play legato.
+
+| 3DS | FM-1 |
+| --- | --- |
+| A / B / X / Y | PLAY / REC / HOME / SAVE |
+| L / R / ZL / ZR | SEQ / FX / EDIT / GLO (held while you hold them) |
+| START | ARP |
+| D-Pad ← / → | OCT− / OCT+ |
+| D-Pad ↑ / ↓ | SELECT knob |
+| Circle Pad ← → | the focused knob |
+| C-Stick ← → / ↑ ↓ | ALGORITHM / PRESETS |
+| SELECT | swap screens |
+
+All of it can be changed in `controls.ini` in the port's SD folder (written on the first run, with comments).
+
+With the screens swapped, the display is a touch screen: in SLOOP, touch what it shows (parameter
+columns, tiles, track rows, drum steps) to work the control it belongs to. In Hortator and Tonitor the
+title band turns SELECT / ALGORITHM and the four columns are KNOB 1–4.
+
+## Building
+
+Needs [devkitPro](https://devkitpro.org/) with `3ds-dev` (libctru, citro2d), and Python 3 for the kit's
+generator.
+
+```sh
+# Windows: C:\devkitPro\msys2\usr\bin\bash.exe -l
+PYTHON=/c/path/to/python.exe ./build-all.sh      # everything -> out/
+make -C ports/hortator && make -C ports/hortator cia   # one port
+```
+
+`forks/` holds each firmware's sources (unchanged) and its generated headers, so the ports build without
+running the forks' own generators. `kit/tools/makerom.exe` packs the CIAs.
+
+**Porting another Felucca-based firmware:** see [docs/PORTING.md](docs/PORTING.md). In short: put its
+source in `forks/<name>`, copy a port folder, give it its own SD folder and a title ID in
+`0xF5100`–`0xF51EF` (the range FELUCCA lists), and `make cia`. Forks that boot or store things
+differently get a small boot / glue file, as Hortator and Tonitor have.
+
+FM-1 firmware packages (`.fwsc`) can't run on a 3DS directly: they're machine code for the FM-1's own
+chip. Ports are rebuilt from source.
+
+## Status
+
+Experimental. Built and checked on the PC; not every port has been played on hardware yet. Tonitor
+runs on one CPU core (its own one-core mode), so it has less room for voices than a healthy FM-1. MIDI
+and USB audio aren't available on a 3DS.
+
+## Credits and licences
+
+GPL-3.0-only (see `LICENSE`), as the firmwares are; each fork in `forks/` keeps its own `LICENSE`,
+`LICENSING.md` and third-party notices (Mutable Instruments, msfa/Dexed, DaisySP, Versilian CC0
+samples). SLOOP is by isod89, Hortator by DEADACTIVE, Tonitor by nzimas, all based on Felucca by Leo
+Kuroshita (Hügelton Instruments). The 3DS layer is derived from the SLOOP 3DS port. `makerom` is from Project_CTR (MIT). Not affiliated with M-VAVE or Nintendo.
+
+## Support
+
+<p align="center">
+  <img src="docs/cheddar-yawn.jpg" width="280" alt="Gray and white cat yawning among dry oak leaves"><br>
+  <em>Cheddar Butt</em>
+</p>
+
+If these are fun for you, you can keep Cheddar Butt in treats:
+
+[**Support on Ko-fi**](https://ko-fi.com/aveycole) · [**Buy Me a Coffee**](https://buymeacoffee.com/aveycole)
