@@ -14,9 +14,11 @@ for p in sloop-2.8.5 hortator tonitor; do
   make -C ports/$p cia PYTHON="$PY"
   cp ports/$p/*.cia ports/$p/*.3dsx out/
 done
-make -C ports/jiant
-make -C ports/jiant cia
-cp ports/jiant/jiant-3ds.cia ports/jiant/jiant-3ds.3dsx out/
+for p in jiant obervave; do
+  make -C ports/$p
+  make -C ports/$p cia
+  cp ports/$p/$p-3ds.cia ports/$p/$p-3ds.3dsx out/
+done
 make -C launcher
 make -C launcher cia
 cp launcher/fm13ds.cia launcher/fm13ds.3dsx out/
