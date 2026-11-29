@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build every port and the launcher (3dsx + cia) with devkitPro.
+# Build every port (the kit ports and JIANT) and the launcher (3dsx + cia) with devkitPro.
 # Windows: run from C:\devkitPro\msys2\usr\bin\bash.exe -l
 #   PYTHON=/c/path/to/python.exe ./build-all.sh
 set -e
@@ -14,7 +14,10 @@ for p in sloop-2.8.5 hortator tonitor; do
   make -C ports/$p cia PYTHON="$PY"
   cp ports/$p/*.cia ports/$p/*.3dsx out/
 done
+make -C ports/jiant
+make -C ports/jiant cia
+cp ports/jiant/jiant-3ds.cia ports/jiant/jiant-3ds.3dsx out/
 make -C launcher
 make -C launcher cia
-cp launcher/felucca.cia launcher/felucca.3dsx out/
+cp launcher/fm13ds.cia launcher/fm13ds.3dsx out/
 ls -l out

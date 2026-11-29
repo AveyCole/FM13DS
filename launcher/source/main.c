@@ -1,15 +1,17 @@
-/* FELUCCA launcher -- one HOME Menu icon for every Felucca-based firmware port.
+/* FM13DS launcher -- one HOME Menu icon for every FM-1 firmware port (the Felucca
+ * kit's ports, and JIANT, which brings its own core).
  *
  * Lists:
- *   - installed kit ports: SD titles whose UniqueId is in the kit's port range
- *     0xF5100..0xF51EF (kit.mk APP_UNIQUE_ID), and
- *   - any .cia in sdmc:/3ds/felucca/ (a port, or anything else you put there).
+ *   - installed ports: SD titles whose UniqueId is in the ports' range
+ *     0xF5100..0xF51EF (kit.mk APP_UNIQUE_ID, ports/jiant's RSF), and
+ *   - any .cia in sdmc:/3ds/fm13ds/ (a port, or anything else you put there), and
+ *     in sdmc:/3ds/felucca/, the folder this launcher used when it was FELUCCA.
  * A on an installed port launches it (aptSetChainloader: the launcher exits and
  * APT starts the port). A on a CIA that is not installed yet installs it from
  * the SD card first, then launches it. Y reinstalls from the SD copy (an update).
  *
  * FM-1 firmware packages (.fwsc) are NOT loadable: they are machine code for
- * the FM-1's JieLi pi32v2 CPU. Ports are built from source with felucca-3ds-kit.
+ * the FM-1's JieLi pi32v2 CPU. Ports are built from source (kit/, or a firmware's own core).
  *
  * SPDX-License-Identifier: GPL-3.0-only
  */
@@ -23,8 +25,10 @@
 #include <dirent.h>
 #include <sys/stat.h>
 
-#define PORT_DIR      "sdmc:/3ds/felucca"
-#define PORT_DIR_FS   "/3ds/felucca"      /* the same, for FSUSER (ARCHIVE_SDMC) */
+#define PORT_DIR      "sdmc:/3ds/fm13ds"
+#define PORT_DIR_FS   "/3ds/fm13ds"       /* the same, for FSUSER (ARCHIVE_SDMC) */
+#define OLD_DIR       "sdmc:/3ds/felucca" /* (the FELUCCA launcher's folder: still read) */
+#define OLD_DIR_FS    "/3ds/felucca"
 #define UID_MIN       0xF5100u
 #define UID_MAX       0xF51EFu
 #define MAX_PORTS     64
@@ -198,6 +202,32 @@ static int port_cmp(const void *a, const void *b)
     return strcasecmp(((const Port *)a)->title, ((const Port *)b)->title);
 }
 
+static void scan_dir(const char *dir, const char *dir_fs, Smdh *smdh)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    while (d && (e = readdir(d))) {
+        size_t n = strlen(e->d_name);
+        char fsp[192];
+        Handle h;
+        AM_TitleEntry te;
+        if (n < 5 || strcasecmp(e->d_name + n - 4, ".cia")) continue;
+        snprintf(fsp, sizeof fsp, "%s/%s", dir_fs, e->d_name);
+        if (R_FAILED(open_sd_file(fsp, &h))) continue;
+        if (R_SUCCEEDED(AM_GetCiaFileInfo(MEDIATYPE_SD, &te, h))) {
+            Port *p = port_for(te.titleID);
+            if (p) {
+                snprintf(p->cia, sizeof p->cia, "%s", fsp);
+                if (!p->has_icon && R_SUCCEEDED(AM_GetCiaIcon(smdh, h)) && !memcmp(smdh->magic, "SMDH", 4))
+                    port_from_smdh(p, smdh);
+                if (!p->title[0]) snprintf(p->title, sizeof p->title, "%s", e->d_name);
+            }
+        }
+        FSFILE_Close(h);
+    }
+    if (d) closedir(d);
+}
+
 static void scan(void)
 {
     static Smdh smdh;
@@ -224,33 +254,11 @@ static void scan(void)
         free(ids);
     }
 
-    /* CIAs on the SD card */
+    /* CIAs on the SD card: the old folder first, so a CIA in the new one wins */
     mkdir("sdmc:/3ds", 0777);
     mkdir(PORT_DIR, 0777);
-    {
-        DIR *d = opendir(PORT_DIR);
-        struct dirent *e;
-        while (d && (e = readdir(d))) {
-            size_t n = strlen(e->d_name);
-            char fsp[192];
-            Handle h;
-            AM_TitleEntry te;
-            if (n < 5 || strcasecmp(e->d_name + n - 4, ".cia")) continue;
-            snprintf(fsp, sizeof fsp, "%s/%s", PORT_DIR_FS, e->d_name);
-            if (R_FAILED(open_sd_file(fsp, &h))) continue;
-            if (R_SUCCEEDED(AM_GetCiaFileInfo(MEDIATYPE_SD, &te, h))) {
-                Port *p = port_for(te.titleID);
-                if (p) {
-                    snprintf(p->cia, sizeof p->cia, "%s", fsp);
-                    if (!p->has_icon && R_SUCCEEDED(AM_GetCiaIcon(&smdh, h)) && !memcmp(smdh.magic, "SMDH", 4))
-                        port_from_smdh(p, &smdh);
-                    if (!p->title[0]) snprintf(p->title, sizeof p->title, "%s", e->d_name);
-                }
-            }
-            FSFILE_Close(h);
-        }
-        if (d) closedir(d);
-    }
+    scan_dir(OLD_DIR, OLD_DIR_FS, &smdh);
+    scan_dir(PORT_DIR, PORT_DIR_FS, &smdh);
     qsort(ports, (size_t)n_ports, sizeof ports[0], port_cmp);
     for (j = 0; j < n_ports; j++) ports[j].tex_ready = 0;   /* textures re-made after the sort */
     if (sel >= n_ports) sel = n_ports ? n_ports - 1 : 0;
@@ -315,12 +323,12 @@ static void draw_top(void)
 {
     C2D_TargetClear(top, COL_BG);
     C2D_SceneBegin(top);
-    text(16, 10, 0.75f, COL_LIME, "FELUCCA");
-    text(130, 16, 0.5f, COL_DIM, "firmware ports for 3DS");
+    text(16, 10, 0.75f, COL_LIME, "FM13DS");
+    text(118, 16, 0.5f, COL_DIM, "FM-1 firmwares for 3DS");
     if (!n_ports) {
         text(16, 70, 0.55f, COL_TEXT, "No ports installed or on the SD card.");
-        text(16, 96, 0.5f, COL_DIM, "Build ports with felucca-3ds-kit (make cia) and copy");
-        text(16, 114, 0.5f, COL_DIM, "the .cia files to sdmc:/3ds/felucca/ - then press X.");
+        text(16, 96, 0.5f, COL_DIM, "Copy the port .cia files (or build them: make cia)");
+        text(16, 114, 0.5f, COL_DIM, "to sdmc:/3ds/fm13ds/ - then press X.");
         text(16, 150, 0.45f, COL_DIM, "FM-1 .fwsc packages can't run here: they are code for");
         text(16, 166, 0.45f, COL_DIM, "the FM-1's own chip. Ports are rebuilt from source.");
     } else {

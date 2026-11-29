@@ -22,7 +22,7 @@ kit/
                  3DS button map, controls.ini, NDSP at 44.1 kHz under the render lock  tools/         gen_unity.py (makes the unity file), makerom.exe
   rsf/app.rsf    CIA spec (with the DSP memory mapping NDSP needs)
   kit.mk         build rules shared by every port
-launcher/            FELUCCA: one HOME Menu app that lists, installs and starts ports
+launcher/            FM13DS: one HOME Menu app that lists, installs and starts ports
 ports/sloop-2.8.5/   reference port: kit defaults only (Makefile + icon)
 ports/hortator/      DEADACTIVE's drum machine: own boot, glue, USB stub, one patch
 ports/tonitor/       nzimas's ambient instrument: keep-main mode, own boot, glue, USB stub
@@ -166,12 +166,13 @@ Hortator's generated headers come from its own scripts:
   forced FELUCCA_OTA / FELUCCA_UAC code compiles but is never called). It hasn't been run on hardware.
 - The CIA spec maps the DSP's memory (`IORegisterMapping 1ff00000-1ff7ffff`), which NDSP needs.
 
-## The FELUCCA launcher
+## The FM13DS launcher
 
-`launcher/` builds `felucca.cia`: one HOME Menu icon for all your ports.
+`launcher/` builds `fm13ds.cia`: one HOME Menu icon for all your ports (it was called FELUCCA; the
+title ID is the same, so it replaces that one).
 
 - It lists installed ports (SD titles in the 0xF5100-0xF51EF range) with their icons and names.
-- It also lists every `.cia` in **`sdmc:/3ds/felucca/`**. Pressing A on one that isn't installed
+- It also lists every `.cia` in **`sdmc:/3ds/fm13ds/`** (and the old `sdmc:/3ds/felucca/`). Pressing A on one that isn't installed
   installs it from the SD card, then starts it. Y reinstalls from the SD copy, so you can
   update a port by dropping a new CIA there.
 - Starting a port uses `aptSetChainloader`: the launcher exits and the 3DS starts the port.
