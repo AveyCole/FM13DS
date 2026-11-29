@@ -19,6 +19,7 @@ buttons, its flash becomes a file on the SD card, and its audio interrupt become
 | **Tonitor** (`ports/tonitor`) | Electroacoustic / ambient instrument: 6 layers, 8 engines, loopers, generative paths | [Tonitor](https://github.com/nzimas/tonitor) by nzimas |
 | **OberVave** (`ports/obervave`) | 8-voice analog-style polysynth: two oscillators with sync and cross-mod, 12 / 24 dB and SEM-style filters, four tracks with their own sounds and arps, a mixer with chorus, delay, plate reverb and drive, a step sequencer, 99 programs | [OberVave 3.5.5](https://github.com/zvenson/obervave) by zvenson |
 | **Melodee** (`ports/melodee`) | Multi-engine synth and sequencer: four synth parts (Prophet, CZ, FM6 and more) and a drum part, 64-section songs, chords, arps, effects | [Melodee 1.6.1](https://github.com/keremimo/melodee) by Kerem Kilic (Ellic Studio) |
+| **X0X** (`ports/x0x`) | Groovebox: 909 and 808 drum machines, two 303-style basses with the TB-3PO generator, a breakbeat part, song mode | [X0X 1.3.1](https://github.com/charlesvestal/fm1-x0x) by Charles Vestal |
 | **JIANT** (`ports/jiant`) | Groovebox: 6 tracks, 12 synthesized engines (6-op FM with DX7 banks, a VOICE that sings words, physical-model animals and strings, DRUM-X), 64-step sequencer with piano roll, song generator | [JIANT FM](https://github.com/juanjiant-bit/JIANT) v0.9.18 by Juan Jiant |
 
 SLOOP, Hortator and Tonitor are built on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita
@@ -33,7 +34,7 @@ only the firmware behind the screen differs.
 
 1. Install **`fm13ds.cia`** with FBI.
 2. Copy the port CIAs (`sloop-3ds.cia`, `hortator-3ds.cia`, `tonitor-3ds.cia`, `jiant-3ds.cia`,
-   `obervave-3ds.cia`, `melodee-3ds.cia`) to **`sd:/3ds/fm13ds/`**.
+   `obervave-3ds.cia`, `melodee-3ds.cia`, `x0x-3ds.cia`) to **`sd:/3ds/fm13ds/`**.
 3. Open **FM13DS**, pick a port and press **A**: it installs from the SD card the first time, then
    starts. **Y** reinstalls from the SD copy, which is how you update a port.
 
@@ -47,7 +48,7 @@ from the latest release and installs it (the 3DS needs Wi-Fi).
 | | | | |
 | :---: | :---: | :---: | :---: |
 | ![FM13DS launcher](docs/qr/fm13ds.png) | ![SLOOP](docs/qr/sloop.png) | ![Hortator](docs/qr/hortator.png) | ![Tonitor](docs/qr/tonitor.png) |
-| ![JIANT](docs/qr/jiant.png) | ![OberVave](docs/qr/obervave.png) | ![Melodee](docs/qr/melodee.png) | |
+| ![JIANT](docs/qr/jiant.png) | ![OberVave](docs/qr/obervave.png) | ![Melodee](docs/qr/melodee.png) | ![X0X](docs/qr/x0x.png) |
 
 **Coming from FELUCCA:** the launcher was called FELUCCA before. `fm13ds.cia` has the same title ID, so
 installing it replaces the FELUCCA icon. It still reads CIAs left in the old `sd:/3ds/felucca/` folder.
@@ -57,7 +58,7 @@ Installing unsigned CIAs needs Luma3DS (as FBI does).
 
 Each port keeps its projects, settings and presets in its own folder, exactly as the FM-1 keeps them in
 flash: `sd:/3ds/sloop/flash.bin`, `sd:/3ds/hortator/flash.bin`, `sd:/3ds/tonitor/flash.bin`,
-`sd:/3ds/jiant/flash.bin`, `sd:/3ds/obervave/store.bin`. Deleting the file is a factory reset. Melodee
+`sd:/3ds/jiant/flash.bin`, `sd:/3ds/obervave/store.bin`, `sd:/3ds/x0x/flash.bin`. Deleting the file is a factory reset. Melodee
 doesn't save yet: its port runs on Melodee's browser-emulator build, which has no flash. Quit with **SELECT + START** held for a
 second (it saves first).
 
@@ -129,7 +130,8 @@ Kuroshita (Hügelton Instruments). JIANT FM is by Juan Ignacio Antonucci (Juan J
 Felucca; its portable core follows charlesvestal's X0X browser build, and its UI fonts are under the SIL
 OFL (`forks/jiant/LICENSES`). OberVave is by zvenson, built on Dinghy (its credits in
 `forks/obervave/LICENSING.md`). Melodee is by Kerem Kilic (Ellic Studio), with portions of Felucca by Leo
-Kuroshita (`forks/melodee/LICENSING.md`, `LICENSES`). The 3DS layer is derived from the SLOOP 3DS port. `makerom` is from Project_CTR (MIT). Not affiliated with M-VAVE or Nintendo.
+Kuroshita (`forks/melodee/LICENSING.md`, `LICENSES`). X0X is by Charles Vestal, a fork of Felucca
+(`forks/x0x/LICENSING.md`). The 3DS layer is derived from the SLOOP 3DS port. `makerom` is from Project_CTR (MIT). Not affiliated with M-VAVE or Nintendo.
 
 ## Support
 

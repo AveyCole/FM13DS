@@ -14,7 +14,7 @@ for p in sloop-2.8.5 hortator tonitor; do
   make -C ports/$p cia PYTHON="$PY"
   cp ports/$p/*.cia ports/$p/*.3dsx out/
 done
-for p in jiant obervave melodee; do
+for p in jiant obervave melodee x0x; do
   make -C ports/$p
   make -C ports/$p cia
   cp ports/$p/$p-3ds.cia ports/$p/$p-3ds.3dsx out/
