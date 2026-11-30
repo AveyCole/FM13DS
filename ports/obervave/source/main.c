@@ -123,7 +123,7 @@ uint32_t j3_poll(void)
     LightLock_Unlock(&app_lock);                    /* the audio's turn */
     if (quit_req) {                                 /* parked for good: the UI thread saves and exits */
         app_parked = true;
-        for (;;) svcSleepThread(100000000LL);
+        threadExit(0);                              /* (ends: the UI thread joins and frees it, so the hub can start it again) */
     }
     svcSleepThread(1000000LL);
     LightLock_Lock(&app_lock);
@@ -782,6 +782,7 @@ int main(int argc, char **argv)
 
     quit_req = true;                               /* the app parks at its next poll, without the device */
     while (app && !app_parked) svcSleepThread(1000000LL);
+    if (app) { threadJoin(app, U64_MAX); threadFree(app); app = NULL; }
     if (audio_ok) audio_stop();
     store_save();
     irrstExit();
