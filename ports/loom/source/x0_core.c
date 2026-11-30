@@ -1,13 +1,23 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* LOOM-8 for 3DS: fm1-base's host simulator (forks/loom/base/host/plat_host.c: the whole app, UI, engine and sound,
  * against a simulated FM-1) built as fm1-base's browser emulator builds it (PLAT_WEB: base/web/emu/emu_web.c), behind
- * the X0X port's x0_core.h, so the same 3DS frontend (main.c) drives it. Nothing of LOOM-8 or fm1-base changes. No MIDI
- * and no screen reader: a 3DS has no USB MIDI. The clock runs with the audio: run_ms renders the I2S halves that are
+ * the X0X port's x0_core.h, so the same 3DS frontend (main.c) drives it. Nothing of LOOM-8 or fm1-base changes. MIDI over Wi-Fi (wifimidi.c); no screen reader. The clock runs with the audio: run_ms renders the I2S halves that are
  * due and runs the UI every 16 ms, as on the FM-1. (GPL-3.0-only, as LOOM-8 as a whole: this file includes its code. LOOM-8's user samples live in fm1-base's data area, which is not kept between runs here.) */
 #include <stdint.h>
 static void web_audio(const int32_t *blk, uint32_t n);
 static void web_said(const uint8_t *p, uint32_t n) { (void)p; (void)n; }   /* (the screen reader: nobody listens) */
+#define plat_midi_send plat_midi_send_host          /* (the host's: wrapped below, to Wi-Fi MIDI too) */
+#define plat_midi_out plat_midi_out_host
 #include "plat_host.c"
+#undef plat_midi_send
+#undef plat_midi_out
+#include "wifimidi.h"
+void plat_midi_send(uint32_t pkt, uint32_t to)
+{
+    plat_midi_send_host(pkt, to);
+    if (to & TO_USB) wm_send_any((uint8_t)(pkt >> 8), (uint8_t)(pkt >> 16), (uint8_t)(pkt >> 24));
+}
+void plat_midi_out(uint32_t pkt) { plat_midi_send(pkt, TO_USB); }
 #undef __attribute__
 #include "x0_core.h"
 
@@ -30,6 +40,15 @@ static uint32_t fb_gen;
 void x0_render(float *l, float *r, uint32_t n)
 {
     uint32_t k;
+        {   /* Wi-Fi MIDI in: into the host's input ring, read by the app in run_ms (this thread: one producer) */
+            uint8_t wm[3];
+            while (mi_w - mi_r < MQ && wm_poll(wm)) {
+                uint32_t cin = wm[0] >= 0xF8u ? 0xFu : (uint32_t)(wm[0] >> 4);
+                min_q[mi_w % MQ] = cin | (uint32_t)wm[0] << 8 | (uint32_t)wm[1] << 16 | (uint32_t)wm[2] << 24;
+                min_port[mi_w % MQ] = PORT_USB;
+                mi_w++;
+            }
+        }
     while (n) {
         uint32_t m = n < 1024u ? n : 1024u;
         while (ring_w - ring_r < m)

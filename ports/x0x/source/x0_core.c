@@ -1,12 +1,19 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* X0X for 3DS: X0X's host simulator (forks/x0x/host/x0x_host.c: the whole app, UI, sequencer and engines against a
  * simulated FM-1), built as its browser emulator builds it (X0X_WEB: web/emu/x0x_web.c), behind x0_core.h. Nothing of
- * the firmware changes. No MIDI and no screen reader: a 3DS has no USB MIDI. The clock runs with the audio: run_ms
+ * the firmware changes. MIDI over Wi-Fi (wifimidi.c); no screen reader. The clock runs with the audio: run_ms
  * renders the 256-frame I2S halves that are due and runs the UI every 16 ms, as on the FM-1. */
 #include <stdint.h>
 static void web_audio(const int32_t *blk, uint32_t n);
 static void web_said(const uint8_t *p, uint32_t n) { (void)p; (void)n; }   /* (the screen reader: nobody listens) */
+#define plat_midi_out plat_midi_out_host            /* (the host's: wrapped below, to Wi-Fi MIDI too) */
+#define plat_midi_out_main plat_midi_out_main_host
 #include "../../../forks/x0x/host/x0x_host.c"
+#undef plat_midi_out
+#undef plat_midi_out_main
+#include "wifimidi.h"
+void plat_midi_out(uint32_t pkt) { plat_midi_out_host(pkt); host_moq = 0; wm_send_any((uint8_t)(pkt >> 8), (uint8_t)(pkt >> 16), (uint8_t)(pkt >> 24)); }
+void plat_midi_out_main(uint32_t pkt) { plat_midi_out(pkt); }
 #undef __attribute__
 #include "x0_core.h"
 
@@ -29,6 +36,14 @@ static uint32_t fb_gen;
 void x0_render(float *l, float *r, uint32_t n)
 {
     uint32_t k;
+        {   /* Wi-Fi MIDI in: into the host's input ring, read by the app in run_ms (this thread: one producer) */
+            uint8_t wm[3];
+            while (mi_w - mi_r < MQ && wm_poll(wm)) {
+                uint32_t cin = wm[0] >= 0xF8u ? 0xFu : (uint32_t)(wm[0] >> 4);
+                min_q[mi_w % MQ] = cin | (uint32_t)wm[0] << 8 | (uint32_t)wm[1] << 16 | (uint32_t)wm[2] << 24;
+                mi_w++;
+            }
+        }
     while (n) {
         uint32_t m = n < 1024u ? n : 1024u;
         while (ring_w - ring_r < m)

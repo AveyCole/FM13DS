@@ -13,12 +13,37 @@
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
-#define printf(...) ((void)0)                   /* (host.c's log lines) */
+/* host.c's log lines go nowhere, but one: its midi_send prints "MIDI out" -- that one goes to Wi-Fi MIDI */
+#include <stdarg.h>
+#include "wifimidi.h"
+static void j3_printf(const char *fmt, ...)
+{
+    const char *m = strstr(fmt, "MIDI out");
+    if (m) {
+        va_list ap;
+        unsigned ms, st, d1, d2;
+        va_start(ap, fmt);
+        ms = va_arg(ap, unsigned); st = va_arg(ap, unsigned); d1 = va_arg(ap, unsigned); d2 = va_arg(ap, unsigned);
+        va_end(ap);
+        (void)ms;
+        wm_send_any((uint8_t)st, (uint8_t)d1, (uint8_t)d2);
+    }
+}
+#define printf(...) j3_printf(__VA_ARGS__)
 
 #include "../../../forks/obervave/firmware/src/obervave.c"
 
 uint32_t j3_poll(void);                         /* main.c: the 3DS side's turn; returns the device's milliseconds */
-static void platform_poll(void) { fm1_ms = j3_poll(); }
+static void platform_poll(void)                 /* (app_main's thread) and Wi-Fi MIDI in, into host.c's queue */
+{
+    uint8_t m[3];
+    fm1_ms = j3_poll();
+    while (mq_w - mq_r < 64u && wm_poll(m)) {
+        if (m[0] >= 0xF8u) { MIDI_RT_HOOK(m[0]); }
+        mq[mq_w % 64u][0] = m[0]; mq[mq_w % 64u][1] = m[1]; mq[mq_w % 64u][2] = m[2];
+        mq_w++;
+    }
+}
 
 void j3_app_main(void) { app_main(); }          /* (never returns) */
 void j3_audio(int32_t *blk)                     /* one ISR block: HALF_FRAMES stereo frames, Q15 */

@@ -53,3 +53,19 @@ int j3_map_key(int lx, int ly)
     w = (lx - 4) * 16 / 232;
     return WN[w < 0 ? 0 : w > 15 ? 15 : w];
 }
+
+/* Wi-Fi MIDI (wifimidi.c), from the render thread just before each jiant_render: what usb.c queued for MIDI OUT
+ * (jiant_core sets usb.config, so it queues) goes out, and what came in goes to JIANT's own entry (jiant_midi) */
+#include "wifimidi.h"
+void j3_midi_pump(void)
+{
+    uint8_t m[3];
+    uint32_t k;
+    while (mo_r != mo_w) {
+        uint32_t pkt = midi_out_q[mo_r % MQ];
+        mo_r++;
+        wm_send_any((uint8_t)(pkt >> 8), (uint8_t)(pkt >> 16), (uint8_t)(pkt >> 24));
+    }
+    for (k = 0; k < 32u && wm_poll(m); k++)
+        jiant_midi(m[0], m[1], m[2]);
+}

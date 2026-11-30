@@ -3,6 +3,7 @@
  * its 240 x 240 screen, the flash), on the audio thread. This side gives it the panel (touch screen + 3DS buttons),
  * shows its screen, and keeps its flash on the SD card. */
 #include <3ds.h>
+#include "wifimidi.h"
 #include <citro2d.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -310,6 +311,7 @@ static int in_last_y;
 static int port_master = 700;
 static float knob_angle[NKNOB];
 static bool swapped;                                     /* SELECT: display on the bottom, panel on top */
+static bool wifi_midi = true;                           /* WIFI_MIDI = ON (the default) / OFF */
 static bool display_fit;                                 /* DISPLAY = FIT: 1:1 pixels; STRETCH (default): fill the screen */
 
 static void knob_turn(int k, int steps)
@@ -408,7 +410,9 @@ static void config_write_default(void)
     fputs("# Analog axes turn a knob: SELECT ALGO PRESETS K1..K4 MASTER, FOCUS (the last knob you touched), NONE\n"
           "CPAD_X = FOCUS\nCPAD_Y = NONE\nCSTICK_X = ALGO\nCSTICK_Y = PRESETS\n"
           "# The Melodee display: STRETCH fills the screen, FIT shows the FM-1's 240 x 240 pixels 1:1\n"
-          "DISPLAY = STRETCH\n", f);
+          "DISPLAY = STRETCH\n"
+          "# Wi-Fi MIDI (RTP-MIDI): ON shows this 3DS in rtpMIDI / Audio MIDI Setup for MIDI in and out; OFF saves battery\n"
+          "WIFI_MIDI = ON\n", f);
     fclose(f);
 }
 static void config_load(void)
@@ -431,6 +435,7 @@ static void config_load(void)
         while (*v == ' ' || *v == '\t') v++;
         for (e = v + strlen(v) - 1; e >= v && (*e == ' ' || *e == '\t' || *e == '\r' || *e == '\n'); e--) *e = 0;
         if (str_ieq(k, "DISPLAY")) { display_fit = str_ieq(v, "FIT"); continue; }
+        if (str_ieq(k, "WIFI_MIDI")) { wifi_midi = !str_ieq(v, "OFF"); continue; }
         if (str_ieq(k, "CPAD_X")) { ax_cpad_x = knob_by_name(v); continue; }
         if (str_ieq(k, "CPAD_Y")) { ax_cpad_y = knob_by_name(v); continue; }
         if (str_ieq(k, "CSTICK_X")) { ax_cstick_x = knob_by_name(v); continue; }
@@ -834,6 +839,8 @@ int main(int argc, char **argv)
     flash_synced = ~0u;                                /* (the first sync compares the image with the SD card's) */
     mel_boot(sh_master);
     audio_ok = audio_start();
+    if (wifi_midi)
+        wm_start("Melodee 3DS");
 
     while (aptMainLoop()) {
         u32 kDown, kHeld, kUp, kRep;
@@ -903,6 +910,13 @@ int main(int argc, char **argv)
             label(200, 104, 0.45f, COL_TXT, "No sound: dump the DSP firmware");
             label(200, 120, 0.4f, COL_TXT, "with DSP1 (sd:/3ds/dspfirm.cdc)");
         }
+        if (wifi_midi && !swapped) {                    /* Wi-Fi MIDI: its state */
+            char ws[80];
+            if (wm_state() == WM_CONNECTED) snprintf(ws, sizeof ws, "MIDI: %s", wm_peer());
+            else if (wm_ip()[0]) snprintf(ws, sizeof ws, "MIDI %s", wm_ip());
+            else snprintf(ws, sizeof ws, "MIDI %s", wm_state_text());
+            label(200, 229, 0.3f, wm_state() == WM_CONNECTED ? COL_LIT : COL_DIM, ws);
+        }
         zc = 0.0f;
         C2D_TargetClear(bot, COL_BG);
         C2D_SceneBegin(bot);
@@ -925,6 +939,7 @@ int main(int argc, char **argv)
     linearFree(lcd_lin);
     C2D_Fini();
     C3D_Fini();
+    wm_stop();
     gfxExit();
     return 0;
 }

@@ -77,7 +77,7 @@ LIBS    := -lcitro2d -lcitro3d -lctru -lm
 FW_SRCS  := $(wildcard $(FW_ROOT)/firmware/src/*.c $(FW_ROOT)/firmware/src/*.h)
 KIT_DEPS := $(wildcard $(KIT)/core/* $(KIT)/hal3ds/*) $(wildcard $(FEL_GLUE) $(FEL_BOOT) $(FEL_USB))
 UNITY    := $(BUILD)/fel_unity.c
-OFILES   := $(BUILD)/fel_unity.o $(BUILD)/shell.o
+OFILES   := $(BUILD)/fel_unity.o $(BUILD)/shell.o $(BUILD)/wifimidi.o
 
 .PHONY: all clean cia check-gen
 all: $(TARGET).3dsx
@@ -90,6 +90,10 @@ $(UNITY): $(FW_SRCS) $(KIT)/tools/gen_unity.py $(PORT_PATCHES) | check-gen
 	$(PYTHON) -I $(KIT)/tools/gen_unity.py $(FW_ROOT)/firmware/src $(BUILD) --glue $(FEL_GLUE) --boot $(FEL_BOOT) --usb $(FEL_USB) --unity $(FEL_UNITY) $(if $(FEL_KEEP_MAIN),--keep-main) $(if $(PORT_PATCHES),--patches $(PORT_PATCHES))
 
 $(BUILD)/fel_unity.o: $(UNITY) $(KIT_DEPS) $(wildcard $(BUILD)/fw/*)
+	arm-none-eabi-gcc $(CFLAGS) -c $< -o $@
+
+$(BUILD)/wifimidi.o: $(KIT)/shell/wifimidi.c $(KIT)/shell/wifimidi.h
+	@mkdir -p $(BUILD)
 	arm-none-eabi-gcc $(CFLAGS) -c $< -o $@
 
 $(BUILD)/shell.o: $(KIT)/shell/fel_shell.c $(KIT)/shell/fel_api.h

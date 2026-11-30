@@ -196,10 +196,29 @@ static void tick(void)
     }
 }
 
+/* Wi-Fi MIDI (wifimidi.c), on the render thread (the one the firmware's ISR and main loop run on): usb.c sends MIDI out
+ * while it thinks a computer is there, so "configured" follows the Wi-Fi session; what it queued goes out, and what came
+ * in goes into its input ring */
+#include "wifimidi.h"
+static void mel_midi_pump(void)
+{
+    uint8_t m[3];
+    usb.config = wm_state() == WM_CONNECTED;
+    while (mo_r != mo_w) {
+        uint32_t pkt = midi_out_q[mo_r % MQ];
+        mo_r++;
+        wm_send_any((uint8_t)(pkt >> 8), (uint8_t)(pkt >> 16), (uint8_t)(pkt >> 24));
+    }
+    while (mi_w - mi_r < MQ && wm_poll(m)) {
+        uint32_t cin = m[0] >= 0xF8u ? 0xFu : (uint32_t)(m[0] >> 4);
+        midi_in_q[mi_w % MQ] = cin | (uint32_t)m[0] << 8 | (uint32_t)m[1] << 16 | (uint32_t)m[2] << 24;
+        mi_w++;
+    }
+}
 void mel_render(float *l, float *r, uint32_t n)
 {
     uint32_t k;
-    while (n) {
+    mel_midi_pump();    while (n) {
         uint32_t m = n < 1024u ? n : 1024u;
         while (ring_w - ring_r < m)
             tick();
