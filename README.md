@@ -62,6 +62,8 @@ from the latest release and installs it (the 3DS needs Wi-Fi).
 | :---: | :---: | :---: | :---: |
 | ![FM13DS launcher](docs/qr/fm13ds.png) | ![SLOOP](docs/qr/sloop.png) | ![Hortator](docs/qr/hortator.png) | ![Tonitor](docs/qr/tonitor.png) |
 | ![JIANT](docs/qr/jiant.png) | ![OberVave](docs/qr/obervave.png) | ![Melodee](docs/qr/melodee.png) | ![X0X](docs/qr/x0x.png) |
+| ![GHOULBOX](docs/qr/ghoulbox.png) | ![Skiff](docs/qr/skiff.png) | ![CoralFlower](docs/qr/coralflower.png) | ![AMB-1](docs/qr/amb.png) |
+| ![LOOM-8](docs/qr/loom.png) | | | |
 
 **Coming from FELUCCA:** the launcher was called FELUCCA before. `fm13ds.cia` has the same title ID, so
 installing it replaces the FELUCCA icon. It still reads CIAs left in the old `sd:/3ds/felucca/` folder.
