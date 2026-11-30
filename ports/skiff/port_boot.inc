@@ -31,6 +31,7 @@ void fel_splash_done(void)
 
 void fel_frame(void)
 {
+    usb_poll();                                   /* Wi-Fi MIDI in -> the firmware's ring (the FM-1's TIMER5 did this) */
     fel_tick_ms();
     fm1_input_tick();
     felucca_dbg.ui_frames++;
