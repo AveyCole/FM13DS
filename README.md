@@ -9,6 +9,12 @@ buttons, its flash becomes a file on the SD card, and its audio interrupt become
 
 [Support on Ko-fi](https://ko-fi.com/aveycole) · [Buy Me a Coffee](https://buymeacoffee.com/aveycole)
 
+## All-in-One
+**fm13ds-all.cia** has every port in one app (New 3DS / New 2DS XL). Pick one from its menu; hold SELECT + START in a port to come back and pick another. Each port keeps its own saves.
+
+## Wi-Fi MIDI
+Every port has MIDI in and out over Wi-Fi (RTP-MIDI): the 3DS shows up in Audio MIDI Setup (macOS / iOS) or rtpMIDI (Windows), or add its IP at port 5004. `WIFI_MIDI = OFF` in a port's controls.ini turns it off.
+
 ## What's here
 
 | App | What it is | Firmware |
