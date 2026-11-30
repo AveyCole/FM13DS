@@ -9,12 +9,12 @@ export DEVKITARM="$DEVKITPRO/devkitARM"
 export PATH="$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH"
 PY="${PYTHON:-python3}"
 mkdir -p out
-for p in sloop-2.8.5 hortator tonitor; do
+for p in sloop-2.8.5 hortator tonitor ghoulbox skiff coralflower; do
   make -C ports/$p PYTHON="$PY"
   make -C ports/$p cia PYTHON="$PY"
   cp ports/$p/*.cia ports/$p/*.3dsx out/
 done
-for p in jiant obervave melodee x0x; do
+for p in jiant obervave melodee x0x amb loom; do
   make -C ports/$p
   make -C ports/$p cia
   cp ports/$p/$p-3ds.cia ports/$p/$p-3ds.3dsx out/

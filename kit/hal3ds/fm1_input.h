@@ -40,29 +40,72 @@ static volatile struct {
     uint32_t buttons;            /* bit i = matrix button i (0..13) */
     uint32_t pressed, released;  /* button edges since the last fm1_input_edges() */
     uint32_t notes_pressed;      /* note-key press edges since the last fm1_input_note_edges() */
+    uint32_t virt, vtap, vack;   /* Felucca 2.2+ (Skiff): buttons held from MIDI REMOTE (virt), a tap toggles vtap */
+    uint32_t vbtn, vkey, vktap, vkack;   /* (2.7) the web editor's panel: buttons / keys held, a key's tap */
     uint8_t raw[FM1_NCOL];       /* 1.x HAL: last scan frame; always 0 here */
+    uint8_t enc_rest[FM1_NENC];  /* the detent state (always at rest here: the shell sends whole detents) */
     uint8_t cnt[FM1_NKEY];
     int16_t enc_steps[FM1_NENC];
+    uint32_t note_t0[27];        /* Felucca 1.2+: the first scan that saw a key (latency stats; 0 here) */
+    uint32_t btn_t0[14];         /* (ChoralRoot / CoralFlower) fm1_ticks() when button i went down */
+    int8_t enc_dir[FM1_NENC];    /* Felucca 1.2+: the last detent's direction and its frame */
+    uint32_t enc_dfr[FM1_NENC];
     uint32_t frames;
 } fm1_in;
+/* Felucca 1.2+: input / LED timing statistics (the console's `inp`); nothing measures them here */
+#define FM1_GAP_BINS 8u
+static struct {
+    uint32_t last, gap_max, gap_hist[FM1_GAP_BINS];
+    uint32_t on[FM1_NCOL], on_max[FM1_NCOL];
+    uint32_t cost_sum, cost_max, ticks;
+    uint32_t enc_moves[FM1_NENC], enc_lost[FM1_NENC];
+    uint32_t press_n, press_sum, press_max;
+    uint32_t kb_n, kb_sum, kb_max, dac_sum, dac_max;
+    uint32_t dim_n, dim_sum;
+} fm1_in_stat;
 static volatile uint32_t fm1_remote_btn;
 static uint8_t fm1_led[FM1_NCOL], fm1_led_dim[FM1_NCOL], fm1_led_bg[FM1_NCOL];
 static volatile uint16_t fm1_led_bg_ns;
+/* Felucca 1.1+/1.2: breathing and mid-level LEDs, the power-on sweep and the idle animation. The shell shows
+ * fm1_led (lit) and fm1_led_dim (dim); breath and mid show as dim (fel_core.inc fel_led reads them with the dim ones). The
+ * animations never run here: the UI owns the LEDs from the first frame. */
+static uint8_t fm1_led_breath[FM1_NCOL], fm1_led_mid[FM1_NCOL];
+/* (ChoralRoot / CoralFlower 0.17) two more levels, faint < dim < dim2 < lit: shown as dim as well */
+static uint8_t fm1_led_faint[FM1_NCOL], fm1_led_dim2[FM1_NCOL];
+static inline void fm1_led_dim_level(uint32_t lo) { (void)lo; }
+static inline int fm1_led_anim_on(void) { return 0; }
+static inline int fm1_led_idle_on(void) { return 0; }
+static inline void fm1_led_idle_start(uint32_t glow) { (void)glow; }
+static inline void fm1_led_anim_stop(void) {}
 
 /* the shell's commit: what is held now, by matrix id; edges accumulate until the UI reads them */
 static inline void fm1_3ds_feed(uint32_t buttons, uint32_t notes)
 {
-    uint32_t ob = fm1_in.buttons, on = fm1_in.notes;
-    buttons |= fm1_remote_btn;
+    uint32_t ob = fm1_in.buttons, on = fm1_in.notes, tap, ktap;
+    buttons |= fm1_remote_btn | fm1_in.virt | fm1_in.vbtn;   /* (2.2+) MIDI REMOTE's and the editor's held buttons */
+    notes |= fm1_in.vkey;
+    tap = (fm1_in.vtap ^ fm1_in.vack) & ~buttons;           /* a tap shorter than a frame still lands: one press */
+    fm1_in.vack = fm1_in.vtap;
+    ktap = (fm1_in.vktap ^ fm1_in.vkack) & ~notes;
+    fm1_in.vkack = fm1_in.vktap;
+    {
+        uint32_t i, down = (buttons & ~ob) | tap;
+        for (i = 0; i < 14u; i++)
+            if (down >> i & 1u) fm1_in.btn_t0[i] = fm1_ticks();
+    }
     fm1_in.buttons = buttons;
     fm1_in.notes = notes;
-    fm1_in.pressed |= buttons & ~ob;
-    fm1_in.released |= ob & ~buttons;
-    fm1_in.notes_pressed |= notes & ~on;
+    fm1_in.pressed |= (buttons & ~ob) | tap;
+    fm1_in.released |= (ob & ~buttons) | tap;
+    fm1_in.notes_pressed |= (notes & ~on) | ktap;
 }
 static inline void fm1_3ds_enc_add(uint32_t e, int32_t steps)
 {
-    if (e < FM1_NENC) fm1_in.enc_steps[e] += (int16_t)steps;
+    if (e < FM1_NENC && steps) {
+        fm1_in.enc_steps[e] += (int16_t)steps;
+        fm1_in.enc_dir[e] = (int8_t)(steps > 0 ? 1 : -1);
+        fm1_in.enc_dfr[e] = fm1_in.frames;
+    }
 }
 static inline void fm1_input_init(void)
 {

@@ -102,7 +102,8 @@ int fel_led(int id)
         for (r = 1; r < 5u; r++)
             if (FM1_KEYMAP[r][p] == (int8_t)id) {
                 if ((fm1_led[p] >> r) & 1u) return 2;
-                if (((fm1_led_dim[p] | fm1_led_bg[p]) >> r) & 1u) return 1;
+                if (((fm1_led_dim[p] | fm1_led_bg[p] | fm1_led_breath[p] | fm1_led_mid[p] | fm1_led_faint[p] |
+                      fm1_led_dim2[p]) >> r) & 1u) return 1;
                 return 0;
             }
     return 0;

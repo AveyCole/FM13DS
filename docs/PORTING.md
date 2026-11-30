@@ -103,7 +103,9 @@ Output: `sloop-3ds.3dsx` (Homebrew Launcher) and `sloop-3ds.cia` (install with F
      change the flash layout, so it must not share another port's `flash.bin`.
    - **`APP_UNIQUE_ID`**: a new value per fork in the kit's port range
      **0xF5100-0xF51EF** (the launcher lists installed titles in that range), or it
-     will install over another port. Taken: SLOOP `0xF5100`, Hortator `0xF5101`;
+     will install over another port. Taken: SLOOP `0xF5100`, Hortator `0xF5101`, Tonitor `0xF5102`, JIANT
+     `0xF5103`, OberVave `0xF5104`, Melodee `0xF5105`, X0X `0xF5106`, GHOULBOX `0xF5107`, Skiff `0xF5108`,
+     CoralFlower `0xF5109`, AMB-1 `0xF510A`, LOOM-8 `0xF510B`;
      the launcher is `0xF51FF`.
    - `APP_PRODUCT_CODE`, icons (48x48 and 24x24 PNG)
 4. `make`, then `make cia`.
@@ -142,6 +144,11 @@ Its 3DS port is a separate app.
 | --- | --- | --- | --- | --- |
 | SLOOP 2.8.5 | isod89/sloop-fm1 | 0xF5100 | `sdmc:/3ds/sloop` (shared with the reference SLOOP port) | nothing: kit defaults |
 | Tonitor | nzimas/tonitor | 0xF5102 | `sdmc:/3ds/tonitor` | `FEL_UNITY := tonitor.c`, `FEL_KEEP_MAIN := 1` (its main.c holds session/flash glue), `port_boot.inc` (its fm1_main without hardware, one core), `port_glue.inc` (6 layers, PANEL_BTN/PANEL_ENC; no step grid, BPM or mute/solo: free clocks), `port_usb.inc` (USB-audio state). No patches: its knobs and LEDs already use the HAL calls |
+| GHOULBOX | jasonpersinger/ghoulbox-fm1-dungeon-synth @ 3b61f24 | 0xF5107 | `sdmc:/3ds/ghoulbox` | Felucca 1.2: `port_boot.inc` (its fm1_main without hardware; autosave_boot / autosave_poll), `port_glue.inc` (generic touch map; SELECT + START also writes the session autosave), `port_usb.inc` (Hortator's MIDI-in state), `FEL_PORT_FAULT` (crash screen in its own font) |
+| Skiff | illuminus5/skiff @ 392c1df | 0xF5108 | `sdmc:/3ds/skiff` | GHOULBOX's three files, the save through `proj_pack2(PROJ_SKF)`; `port_usb.inc` also keeps its MIDI OUT queue and MIDI menu settings (`mo`, `MSET`, accepted and dropped); `fm1_flash_map.h` (its flash layout, the fork's own); `XIP_ALLOW` (one reciprocal in `graph_duck`) |
+| CoralFlower | FicusFicusov/CoralFlower @ 46790b9 | 0xF5109 | `sdmc:/3ds/coralflower` | `FEL_UNITY := coralflower.c`, `FEL_KEEP_MAIN := 1` (its splash, crash screen, master.c live in main.c), `port_boot.inc` (Tonitor-style), `port_glue.inc` (SELECT + START runs its backup's flushes); needs the kit's recursive mirror (`flora/`) |
+| AMB-1 | charlesvestal/fm1-amb @ 9157f76 (fm1-base 97bb325) | 0xF510A | `sdmc:/3ds/amb` | not the kit: fm1-base's host simulator (`base/host/plat_host.c`, `-DPLAT_WEB` as its browser emulator) behind X0X's `x0_core.h`, with X0X's 3DS frontend; defines from `build.py app --host` |
+| LOOM-8 | charlesvestal/fm1-loom @ b110434 (fm1-base 0a31f39) | 0xF510B | `sdmc:/3ds/loom` | as AMB-1, eleven units of its own (`u_*.c`), a 128 KB save image (26 objects) |
 | Hortator | DeadActive/hortator @ 44c9ad4 | 0xF5101 | `sdmc:/3ds/hortator` | `port_boot.inc` (no second core / autosave, `draw_boot_title`), `port_glue.inc` (8 drum tracks, LED matrix), `port_usb.inc` (extra MIDI-in state), `port_patches.txt` (knobs: `enc_take` reads the kit's steps instead of raw matrix scans), `XIP_ALLOW` (two DSP constants) |
 
 Tonitor's: `python tools/gen_tables.py build/gen/tonitor_tables.h`, `gen_font.py ... tonitor_font.h` (needs Pillow),
@@ -165,6 +172,15 @@ Hortator's generated headers come from its own scripts:
 - Tonitor builds through the kit in keep-main mode (FS 44100, CTL 32, no implicit declarations; its
   forced FELUCCA_OTA / FELUCCA_UAC code compiles but is never called). It hasn't been run on hardware.
 - The CIA spec maps the DSP's memory (`IORegisterMapping 1ff00000-1ff7ffff`), which NDSP needs.
+- GHOULBOX, Skiff, CoralFlower, AMB-1 and LOOM-8 (2026-11-30) build and boot in Azahar: each reaches its main
+  screen and keeps running (GHOULBOX's, AMB-1's and LOOM-8's screens checked by eye; LOOM-8 at full speed). None
+  has been run on hardware.
+- Kit additions for them (2026-11-30), all additive: Felucca 1.2+ / 2.x / ChoralRoot input fields and LED levels
+  (`fm1_in.note_t0 / enc_dfr / enc_dir / btn_t0 / virt / vtap / vbtn / vkey / enc_rest`, `fm1_in_stat`, breath /
+  mid / faint / dim2 LEDs shown as dim, the LED animations as no-ops), `lcd_power` / `lcd_wake_now`,
+  `hal3ds/fm1_clk.h`, `fm1_flash_supported`, and `gen_unity.py` mirroring subfolders. The older forks use none of
+  these names (checked); their own generated headers aren't in this repo (their forks were committed without
+  `assets/`), so they weren't rebuilt here.
 
 ## The FM13DS launcher
 

@@ -42,3 +42,7 @@ static void lcd_init(void)
     lcd_busy = 0;
     fel_fb_dirty = 1;
 }
+/* Felucca 1.1+ SCREEN OFF: the panel's sleep (0 off, 1 SLPOUT, 2 DISPON) and the crash screen's wake. The 3DS
+ * screen is the shell's, always on: nothing to do */
+static void __attribute__((unused)) lcd_power(uint32_t s) { (void)s; }
+static void __attribute__((unused)) lcd_wake_now(void) {}

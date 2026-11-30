@@ -69,17 +69,21 @@ def write_if_changed(path, text):
     return True
 
 
-def mirror(src, dst):
+def mirror(src, dst, rel=""):
+    """firmware/src -> build/fw, subfolders too (CoralFlower's flora/: the unity file includes "flora/flora.c")."""
     os.makedirs(dst, exist_ok=True)
     patched = []
     for name in sorted(os.listdir(src)):
         p = os.path.join(src, name)
-        if not os.path.isfile(p) or not name.endswith((".c", ".h", ".inc")):
+        if os.path.isdir(p):
+            patched += mirror(p, os.path.join(dst, name), rel + name + "/")
+            continue
+        if not name.endswith((".c", ".h", ".inc")):
             continue
         text = read(p)
         new = HAL_REL.sub(r"\1\2", text)
         if new != text:
-            patched.append(name)
+            patched.append(rel + name)
         write_if_changed(os.path.join(dst, name), new)
     return patched
 
